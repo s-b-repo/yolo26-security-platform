@@ -15,7 +15,7 @@ test('simulator rejects production commands', async () => {
   process.env.DEMO_MODE = 'true'
   const original = process.env.NODE_ENV
   const env = { ...process.env } as Record<string, string | undefined>
-  Object.defineProperty(process.env, 'NODE_ENV', { value: 'production', configurable: true, writable: true })
+  Object.defineProperty(process.env, 'NODE_ENV', { value: 'production', configurable: true, writable: true, enumerable: true })
   try {
     const response = await simulatorCommand(new NextRequest('http://localhost/api/simulator', {
       method: 'POST',
@@ -25,7 +25,7 @@ test('simulator rejects production commands', async () => {
     expect(response.status).toBe(403)
     expect(await response.json()).toEqual({ error: 'simulator disabled' })
   } finally {
-    Object.defineProperty(process.env, 'NODE_ENV', { value: original, configurable: true, writable: true })
+    Object.defineProperty(process.env, 'NODE_ENV', { value: original, configurable: true, writable: true, enumerable: true })
     if (originalDemoMode === undefined) delete process.env.DEMO_MODE
     else process.env.DEMO_MODE = originalDemoMode
     void env
