@@ -18,7 +18,7 @@ jobs:
     name: Build, Lint & Test (Rust)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install system runtime dependencies (FFmpeg + ONNX Runtime)
         run: |
           sudo apt-get update
