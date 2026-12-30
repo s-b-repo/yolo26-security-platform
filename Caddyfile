@@ -1,0 +1,41 @@
+{$SOC_DOMAIN} {
+	@sse_stream {
+		method GET
+		path /api/stream
+	}
+	@ingest_json {
+		method POST
+		path /api/ingest /api/ingest/cameras
+	}
+	@ingest_evidence {
+		method POST
+		path /api/ingest/evidence/* /api/ingest/cameras/*/snapshot
+	}
+
+	handle @sse_stream {
+		reverse_proxy 127.0.0.1:3000 {
+			flush_interval -1
+		}
+	}
+
+	handle @ingest_json {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	handle @ingest_evidence {
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	handle {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy 127.0.0.1:3000
+	}
+}

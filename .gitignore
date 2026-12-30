@@ -1,0 +1,27 @@
+# Rust build artifacts
+/target/
+
+# Runtime SQLite databases and captured evidence artifacts
+/data/
+/db/*.db*
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Environment secrets
+.env*
+!.env.example
+
+# Local model weights and TLS certificates
+*.onnx
+*.pt
+*.engine
+*.pem
+
+# Logs and local scratch files
+*.log
+.DS_Store
+local-*
+.claude
+/skills/

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YOLO26 Security Platform — SOC</title>
+  <meta name="description" content="Security Operations Center console for the YOLO26 weapon and security detection platform: live camera ingestion, multi-frame tracking, temporal verification, rule engine, and alerting.">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="soc-grid-bg" aria-hidden="true"></div>
+
+  <div class="soc-shell">
+    <header class="soc-header">
+      <div class="soc-container soc-header-bar">
+        <div class="soc-brand">
+          <div class="soc-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+            </svg>
+          </div>
+          <div class="soc-brand-text">
+            <div class="soc-brand-title">YOLO26 <span class="text-emerald-400">SECURITY</span> PLATFORM</div>
+            <div class="soc-brand-sub">Security Operations Center</div>
+          </div>
+        </div>
+
+        <div class="soc-header-right">
+          <div class="soc-clock" aria-label="UTC Clock">
+            <span id="utc-clock-time" class="soc-clock-time">--:--:--</span>
+            <span id="utc-clock-date" class="soc-clock-date">UTC</span>
+          </div>
+
+          <div id="ingest-status-pill" class="soc-status-pill soc-status-pill--warn" role="status" aria-live="polite">
+            <span id="ingest-status-dot" class="soc-dot soc-dot--amber"></span>
+            <span id="ingest-status-text">POLLING · 0/0 CAMERAS ONLINE</span>
+          </div>
+
+          <div id="active-model-chip" class="soc-model-chip" hidden>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-400" aria-hidden="true">
+              <path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"></path>
+              <path d="m7 16.5-4.74-2.85"></path>
+              <path d="m7 16.5 5-3"></path>
+              <path d="M7 16.5v5.17"></path>
+              <path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"></path>
+              <path d="m17 16.5-5-3"></path>
+              <path d="m17 16.5 4.74-2.85"></path>
+              <path d="M17 16.5v5.17"></path>
+              <path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"></path>
+              <path d="M12 8 7.26 5.15"></path>
+              <path d="m12 8 4.74-2.85"></path>
+              <path d="M12 13.5V8"></path>
+            </svg>
+            <span id="active-model-id"></span>
+            <span id="active-model-tier" class="soc-model-tier-tag"></span>
+          </div>
+
+          <button id="audio-alert-btn" type="button" class="soc-icon-toggle-btn" aria-pressed="false" title="Audio alerts muted — click to enable chime on critical events" aria-label="Toggle critical alert audio chime">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"></path>
+              <line x1="22" x2="16" y1="9" y2="15"></line>
+              <line x1="16" x2="22" y1="9" y2="15"></line>
+            </svg>
+          </button>
+
+          <button id="shortcuts-help-btn" type="button" class="soc-icon-toggle-btn soc-shortcut-trigger mono" title="Keyboard shortcuts (?)" aria-label="Open keyboard shortcuts help">?</button>
+
+          <button id="alarm-bell-btn" type="button" class="soc-bell-btn" title="No unacknowledged critical events" aria-label="Open critical events">
+            <svg id="alarm-bell-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
+            </svg>
+            <span id="alarm-bell-count" class="soc-bell-badge" hidden>0</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="soc-nav" aria-label="Console sections">
+        <div class="soc-container soc-nav-list soc-scroll" role="tablist">
+          <button type="button" role="tab" class="soc-tab-btn is-active" data-tab="dashboard" aria-selected="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="7" height="9" x="3" y="3" rx="1"></rect>
+              <rect width="7" height="5" x="14" y="3" rx="1"></rect>
+              <rect width="7" height="9" x="14" y="12" rx="1"></rect>
+              <rect width="7" height="5" x="3" y="16" rx="1"></rect>
+            </svg>
+            <span>Dashboard</span>
+          </button>
+          <button type="button" role="tab" class="soc-tab-btn" data-tab="cameras" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97"></path>
+              <path d="M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3z"></path>
+              <path d="M2 19h3.76a2 2 0 0 0 1.8-1.1L9 15"></path>
+              <path d="M2 21v-4"></path>
+              <path d="M7 9h.01"></path>
+            </svg>
+            <span>Cameras</span>
+          </button>
+          <button type="button" role="tab" class="soc-tab-btn" data-tab="events" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 18v-6a5 5 0 1 1 10 0v6"></path>
+              <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"></path>
+              <path d="M21 12h1"></path>
+              <path d="M18.5 4.5 18 5"></path>
+              <path d="M2 12h1"></path>
+              <path d="M12 2v1"></path>
+              <path d="m4.929 4.929.707.707"></path>
+              <path d="M12 12v6"></path>
+            </svg>
+            <span>Events</span>
+          </button>
+          <button type="button" role="tab" class="soc-tab-btn" data-tab="tracks" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="6" cy="19" r="3"></circle>
+              <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path>
+              <circle cx="18" cy="5" r="3"></circle>
+            </svg>
+            <span>Tracks</span>
+          </button>
+          <button type="button" role="tab" class="soc-tab-btn" data-tab="rules" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m3 17 2 2 4-4"></path>
+              <path d="m3 7 2 2 4-4"></path>
+              <path d="M13 6h8"></path>
+              <path d="M13 12h8"></path>
+              <path d="M13 18h8"></path>
+            </svg>
+            <span>Rules</span>
+          </button>
+          <button type="button" role="tab" class="soc-tab-btn" data-tab="models" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"></path>
+              <path d="m7 16.5-4.74-2.85"></path>
+              <path d="m7 16.5 5-3"></path>
+              <path d="M7 16.5v5.17"></path>
+              <path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"></path>
+              <path d="m17 16.5-5-3"></path>
+              <path d="m17 16.5 4.74-2.85"></path>
+              <path d="M17 16.5v5.17"></path>
+              <path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"></path>
+              <path d="M12 8 7.26 5.15"></path>
+              <path d="m12 8 4.74-2.85"></path>
+              <path d="M12 13.5V8"></path>
+            </svg>
+            <span>Models</span>
+          </button>
+          <button type="button" role="tab" class="soc-tab-btn" data-tab="architecture" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="16" y="16" width="6" height="6" rx="1"></rect>
+              <rect x="2" y="16" width="6" height="6" rx="1"></rect>
+              <rect x="9" y="2" width="6" height="6" rx="1"></rect>
+              <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path>
+              <path d="M12 12V8"></path>
+            </svg>
+            <span>Architecture</span>
+          </button>
+          <button type="button" role="tab" class="soc-tab-btn" data-tab="ops" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+            <span>Audit &amp; Ops</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main-content" class="soc-container soc-main" tabindex="-1"></main>
+
+    <footer class="soc-footer">
+      <div class="soc-container soc-footer-inner">
+        <span>YOLO26 perception engine · <span class="text-zinc-400">edge-central pattern</span></span>
+        <span class="soc-sep" aria-hidden="true">|</span>
+        <span><span id="footer-cameras-online" class="mono text-emerald-400">0</span>/<span id="footer-cameras-total" class="mono">0</span> cameras online</span>
+        <span class="soc-sep hide-sm" aria-hidden="true">|</span>
+        <span class="hide-sm">pipeline: perception → tracking → temporal verification → event engine</span>
+        <span class="soc-footer-right mono">
+          <span id="footer-events-24h">0</span> events / 24h · <span id="footer-server-status">live ingest</span>
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="modal-root" class="soc-modal-root" hidden></div>
+  <div id="confirm-root" class="soc-modal-root soc-confirm-root" hidden></div>
+  <div id="toast-root" class="soc-toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

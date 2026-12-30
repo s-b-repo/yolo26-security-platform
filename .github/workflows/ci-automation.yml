@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Build, Lint & Test (Rust)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system runtime dependencies (FFmpeg + ONNX Runtime)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg curl ca-certificates
+          ORT_VER="1.23.2"
+          curl -fsSL "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VER}/onnxruntime-linux-x64-${ORT_VER}.tgz" -o /tmp/ort.tgz
+          tar -xzf /tmp/ort.tgz -C /tmp
+          echo "ORT_DYLIB_PATH=/tmp/onnxruntime-linux-x64-${ORT_VER}/lib/libonnxruntime.so.${ORT_VER}" >> "$GITHUB_ENV"
+          rm -f /tmp/ort.tgz
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Check workspace
+        run: cargo check --workspace --all-targets
+      - name: Clippy
+        run: cargo clippy --workspace --no-deps --all-targets -- -D warnings
+      - name: Test workspace
+        run: cargo test --workspace
+      - name: Verify static console & spec JSON
+        run: |
+          node --check web/app.js
+          python3 -m json.tool spec/yolo26-security-platform.json > /dev/null
+          python3 -m json.tool spec/yolo26-security-platform.schema.json > /dev/null
